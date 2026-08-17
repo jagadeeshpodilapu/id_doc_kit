@@ -2,187 +2,146 @@
 
 A lightweight, production-ready Flutter/Dart package for validating Indian ID documents used in KYC, onboarding, and fintech workflows.
 
-## Built with a strict core architecture, structured results, and UI-friendly helpers.
+Built with a strict core architecture, structured results, and developer-friendly UI helpers.
 
 ## 🚀 Live Demo
 
 Try it out in your browser! 👉 **[View Live Demo](https://jagadeeshpodilapu.github.io/id_doc_kit/)**
 
-The demo showcases all supported document types with real-time validation feedback.
+The demo showcases all supported document types with real-time validation feedback, automatic formatting, and metadata extraction.
 
 ---
 
 ## ✨ Supported Documents
 
-✅ Aadhaar
-
-✅ PAN
-
-✅ GSTIN
-
-✅ Driving License (strict + fallback)
-
-✅ Voter ID (EPIC)
-
-✅ Passport
-
-✅ PIN Code (India)
-
-✅ Phone Number (India)
-
-✅ Email
-
-This makes `id_doc_kit` one of the most complete, developer-friendly **Indian document validation** packages on pub.dev.
+✅ **Aadhaar** (12-digit UID & 16-digit VID with Verhoeff Checksum)  
+✅ **PAN** (with Holder Type detection - Individual, Company, Trust, etc.)  
+✅ **GSTIN** (with State detection)  
+✅ **Driving License** (Strict RTO rules + Legacy support + Fallback logic)  
+✅ **Voter ID** (EPIC)  
+✅ **Passport**  
+✅ **PIN Code** (India)  
+✅ **Phone Number** (India - handles +91 prefix)  
+✅ **Email**
 
 ---
 
-## ✨ Key Features
+## 🛠 Key Features
 
-- ✅ Structured Validation Results:
+- 📦 **Structured Results**: Returns `IdDocumentResult` with error codes, human-friendly messages, and metadata.
+- ⌨️ **Smart Formatters**: Built-in `TextInputFormatter` for auto-spacing (Aadhaar) and case correction (PAN/GSTIN) with cursor preservation.
+- 🔍 **Auto Detection**: Identify the document type automatically from a raw string using `validateAuto`.
+- 🏷 **Metadata Extraction**: Parse state codes, RTO numbers, holder types, and issuance years.
+- 💬 **Friendly Messages**: Pre-configured human-readable messages via the `friendlyMessage` extension.
+- 🧠 **Confidence Scores**: Deterministic scoring (0.0 to 1.0) for validation certainty.
+
+---
+
+## 📦 Result Structure
 
 ```dart
 IdDocumentResult {
-  type,
-  rawValue,
-  normalizedValue,
-  isValid,
-  errorCode,
-  errorMessage,
-  confidence,
-  meta
+  type,            // IdDocumentType.pan, .aadhaar, etc.
+  isValid,         // Boolean
+  rawValue,        // Original input
+  normalizedValue, // Stripped of spaces/formatting
+  metadata,        // Map containing State, RTO, Holder Type, etc.
+  confidence,      // 0.0 to 1.0
+  errorCode,       // Machine-readable (e.g., 'PAN_INVALID_FORMAT')
+  errorMessage     // Raw technical error
 }
+
+// UI Extension for human-readable feedback
+print(result.friendlyMessage); // "Invalid PAN format. Example: ABCDE1234F"
 ```
-
-### 🧠 Confidence Score (NEW)
-
-Each validation result includes a confidence score (0.0 → 1.0) indicating structural certainty.
 
 ---
 
-| Scenario                                                 | Confidence   |
-| -------------------------------------------------------- | ------------ |
-| Strict deterministic validation (PAN, Aadhaar, Passport) | `1.0`        |
-| Strong structure, no checksum (GSTIN, Phone, Email, PIN) | `0.9 – 0.95` |
-| Driving License fallback validation                      | `0.6`        |
-| Invalid                                                  | `0.0`        |
+## ⌨️ Real-time Input Formatting
 
-## ⚠️ Important:
+Enhance UX by applying formatters directly to your `TextFormField`. These formatters handle cursor position preservation and real-time cleanup.
 
-Confidence represents structural validation only. This package does NOT verify documents against government databases.
+| Document    | Formatting Logic                 | Keyboard Type      |
+|-------------|----------------------------------|--------------------|
+| **Aadhaar** | `1234 5678 9012` (Auto-space)    | Number             |
+| **PAN**     | `ABCDE1234F` (Auto-uppercase)    | Text (Capitalized) |
+| **Phone**   | Strips non-digits, handles `+91` | Phone              |
 
----
-
-### 🧩 Metadata (meta) for Advanced Use Cases
-
-Validators expose parsed data via the meta field.
-
-Example (Driving License):
-
-```json
-meta: {
-  "stateCode": "KA",
-  "stateName": "Karnataka",
-  "rto": "01",
-  "year": 2021,
-  "serial": "0001234",
-  "isLegacy": false,
-  "isFallback": false
-}
-```
-
-### 🪪 Driving License Validation (Important)
-
-Driving Licenses are validated in two stages:
-
-**1️⃣ Strict Validation (Preferred)**
-
-- Validates state/UT code
-- RTO range
-- Year bounds
-- Legacy handling
-- Returns confidence = 1.0
-
-**2️⃣ Fallback Validation**
-
-- Structural format match only
-- Used when strict validation fails
-- Returns confidence = 0.6
-- Clearly marked via meta.isFallback = true
-
-This ensures maximum compatibility with real-world data while maintaining transparency.
-
-### 🧪 Example Usage
-
+**Direct usage:**
 ```dart
-final result = IdValidator.instance.validate(
-  type: IdDocumentType.pan,
-  value: 'ABCDE1234F',
+TextFormField(
+  inputFormatters: [IdInputFormatters.getFormatter(IdDocumentType.aadhaar)],
+  keyboardType: TextInputType.number,
 );
-
-if (result.isValid && result.confidence >= 0.9) {
-  // Safe to proceed
-}
 ```
 
-### 🎨 UI-Friendly Widgets
+---
 
-**Quick integration:**
+## 🎨 UI Widgets
+
+### 1. `IdTextField` (Quickest Integration)
+A specialized `TextFormField` that handles formatting, keyboard types, capitalization, and validation automatically.
 
 ```dart
 IdTextField(
   type: IdDocumentType.pan,
-  onValidationChanged: (isValid) {},
-);
+  autoFormat: true,
+  decoration: InputDecoration(labelText: "Enter PAN"),
+  onValidationChanged: (isValid) {
+    setState(() => isPanValid = isValid);
+  },
+)
 ```
 
-**Full control:**
+### 2. `IdField` (Custom UI Builder)
+Use this for full UI control while the library manages the logic, formatting, and result state.
 
 ```dart
 IdField(
   type: IdDocumentType.aadhaar,
   builder: (context, controller, result) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        errorText: result?.errorMessage,
-      ),
+    return Column(
+      children: [
+        TextField(controller: controller),
+        if (result != null && !result.isValid)
+          Text(result.friendlyMessage, style: TextStyle(color: Colors.red)),
+      ],
     );
   },
 );
 ```
 
-### 🧠 Design Principles
+---
 
-- No standalone functions
-- Single validation entry point
-- Strict base architecture
-- No backend calls
-- No UI assumptions
-- Fully testable
+### 🧪 Advanced Logic
 
-### 📌 Use Cases
+**Smart Auto-Detection:**
+```dart
+// Input: "ABCDE1234F"
+final result = IdValidator.instance.validateAuto(input);
+print(result.type); // IdDocumentType.pan
+```
 
-- KYC onboarding
-- Fintech apps
-- Identity verification
-- Form validation
-- Government document input
+**Metadata Extraction:**
+```dart
+final result = IdValidator.instance.validate(type: IdDocumentType.pan, value: input);
+
+// Access parsed metadata
+final holder = result.metadata?['holderType']; // 'Individual', 'Company', etc.
+final state = result.metadata?['stateName'];    // 'Karnataka' (for DL/GSTIN)
+```
+
+---
 
 ### 🔐 Disclaimer
 
-This package performs format and structural validation only.
-It does not confirm document ownership or authenticity with issuing authorities.
+This package performs format and structural validation (checksums, regex, and patterns). 
+**It does not verify the identity against government databases (UIDAI, NSDL, etc.).**
 
 ## ☕ Support & Sponsorship
 
-If `id_doc_kit` saves you development time or helps in production,
-consider supporting its development.
+If `id_doc_kit` saves you development time or helps in production, consider supporting its development.
 
 <a href="https://buymeacoffee.com/jagadeesh" target="_blank">
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="41" alt="Buy Me a Coffee">
 </a>
-
-Your support helps maintain accuracy, documentation, and long-term maintenance.
-
-
-

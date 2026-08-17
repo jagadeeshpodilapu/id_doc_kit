@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/id_document_type.dart';
 import '../models/id_document_result.dart';
 import '../utility/id_doc_kit_formatter.dart';
+import '../utility/id_input_formatters.dart';
 import '../validators/id_validator.dart';
 
 /// Builds a custom error string based on the validation result.
@@ -62,6 +63,7 @@ class IdTextField extends StatefulWidget {
   final int? maxLines;
   final bool obscureText;
   final bool autoFormat;
+  
   // Validation behavior
   final AutovalidateMode autovalidateMode;
   final String? requiredMessage;
@@ -119,10 +121,12 @@ class _IdTextFieldState extends State<IdTextField> {
     // If there's initial text and autoFormat is enabled, format it once
     if (widget.autoFormat && _controller.text.isNotEmpty) {
       final formatted = IdFormatter.format(widget.type, _controller.text);
-      _controller.value = _controller.value.copyWith(
-        text: formatted,
-        selection: TextSelection.collapsed(offset: formatted.length),
-      );
+      if (formatted != _controller.text) {
+        _controller.value = _controller.value.copyWith(
+          text: formatted,
+          selection: TextSelection.collapsed(offset: formatted.length),
+        );
+      }
     }
 
     _controller.addListener(_onControllerChanged);
@@ -134,6 +138,7 @@ class _IdTextFieldState extends State<IdTextField> {
 
     // Update controller if it changed
     if (widget.controller != oldWidget.controller) {
+      _controller.removeListener(_onControllerChanged);
       if (_ownsController) {
         _controller.dispose();
       }
@@ -149,7 +154,6 @@ class _IdTextFieldState extends State<IdTextField> {
         widget.errorBuilder != oldWidget.errorBuilder ||
         widget.autoFormat != oldWidget.autoFormat) {
       _validatorFn = _createValidator();
-      // Reset validation state since rules changed
       _lastValidState = null;
     }
   }
@@ -176,83 +180,60 @@ class _IdTextFieldState extends State<IdTextField> {
     if (_isApplyingFormat) return;
 
     final raw = _controller.text;
-    final selection = _controller.selection;
-
     if (widget.autoFormat) {
       final formatted = IdFormatter.format(widget.type, raw);
       if (formatted != raw) {
-        // apply formatting while preserving cursor position
-        final baseOffset = selection.baseOffset;
-        final isAtEnd = baseOffset >= raw.length;
-        final newOffset = isAtEnd
-            ? formatted.length
-            : _preserveOffset(raw, formatted, baseOffset);
+        final selection = _controller.selection;
+        final newOffset = BaseIdInputFormatter.preserveCursorOffset(
+          oldText: raw,
+          newText: formatted,
+          oldOffset: selection.baseOffset,
+        );
 
         _isApplyingFormat = true;
         _controller.value = TextEditingValue(
           text: formatted,
-          selection: TextSelection.collapsed(
-            offset: newOffset.clamp(0, formatted.length),
-          ),
+          selection: TextSelection.collapsed(offset: newOffset),
         );
         _isApplyingFormat = false;
       }
-      _notifyChangeAndValidation(_controller.text);
-    } else {
-      _notifyChangeAndValidation(raw);
     }
-  }
-
-  void _handleChanged(String value) {
-    // kept for backward compatibility if someone uses onChanged from TextFormField
-    // but internal change handling will call onChanged via _notifyChangeAndValidation
+    _notifyChangeAndValidation(_controller.text);
   }
 
   void _notifyChangeAndValidation(String value) {
-    // Call onChanged with the (possibly formatted) value
     widget.onChanged?.call(value);
-
-    // Compute validation result using validator function
     final isValid = _validatorFn(value) == null;
-
     if (_lastValidState != isValid) {
       _lastValidState = isValid;
       widget.onValidationChanged?.call(isValid);
     }
   }
 
-  int _preserveOffset(String oldText, String newText, int oldOffset) {
-    // Heuristic: preserve count of alphanumeric chars before cursor
-    final oldUpTo = oldText.substring(0, oldOffset.clamp(0, oldText.length));
-    final alnumCount = oldUpTo.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length;
-
-    var seen = 0;
-    for (var i = 0; i < newText.length; i++) {
-      if (RegExp(r'[A-Za-z0-9]').hasMatch(newText[i])) seen++;
-      if (seen >= alnumCount) {
-        return i + 1;
-      }
-    }
-    return newText.length;
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Combine user-provided formatters with our automatic ID formatter
+    final List<TextInputFormatter> formatters = [
+      if (widget.autoFormat) IdInputFormatters.getFormatter(widget.type),
+      ...?widget.inputFormatters,
+    ];
+
     return TextFormField(
       controller: _controller,
       decoration: widget.decoration ?? _buildDefaultDecoration(),
       style: widget.style,
       keyboardType: widget.keyboardType ?? _keyboardTypeForDocument,
       textInputAction: widget.textInputAction,
-      inputFormatters: widget.inputFormatters,
+      inputFormatters: formatters,
       enabled: widget.enabled,
       maxLength: widget.maxLength,
       maxLines: widget.maxLines,
       obscureText: widget.obscureText,
+      autocorrect: false,
+      enableSuggestions: false,
+      textCapitalization: _textCapitalizationForDocument,
       autovalidateMode: widget.autovalidateMode,
       validator: _validatorFn,
-      onChanged:
-          _handleChanged, // kept but actual change handling via controller listener
       onSaved: widget.onSaved,
     );
   }
@@ -277,15 +258,25 @@ class _IdTextFieldState extends State<IdTextField> {
   };
 
   TextInputType get _keyboardTypeForDocument => switch (widget.type) {
-    IdDocumentType.aadhaar => TextInputType.number,
-    IdDocumentType.phone => TextInputType.number,
+    IdDocumentType.aadhaar || 
+    IdDocumentType.phone || 
     IdDocumentType.pinCode => TextInputType.number,
+    IdDocumentType.email => TextInputType.emailAddress,
     _ => TextInputType.text,
+  };
+
+  TextCapitalization get _textCapitalizationForDocument => switch (widget.type) {
+    IdDocumentType.pan ||
+    IdDocumentType.gstin ||
+    IdDocumentType.drivingLicense ||
+    IdDocumentType.voterId ||
+    IdDocumentType.passport =>
+      TextCapitalization.characters,
+    _ => TextCapitalization.none,
   };
 }
 
 /// Builder-based field for maximum flexibility.
-/// You control full UI; this widget manages controller + validation.
 typedef IdFieldBuilder =
     Widget Function(
       BuildContext context,
@@ -303,8 +294,6 @@ class IdField extends StatefulWidget {
   final bool autoTrim;
   final IdErrorBuilder? errorBuilder;
   final String? initialValue;
-
-  // NEW: autoFormat toggle
   final bool autoFormat;
 
   const IdField({
@@ -336,8 +325,15 @@ class _IdFieldState extends State<IdField> {
     super.initState();
     _controller =
         widget.controller ?? TextEditingController(text: widget.initialValue);
+
+    if (widget.autoFormat && _controller.text.isNotEmpty) {
+      final formatted = IdFormatter.format(widget.type, _controller.text);
+      if (formatted != _controller.text) {
+        _controller.text = formatted;
+      }
+    }
+
     _controller.addListener(_onChanged);
-    // Validate initial value
     if (_controller.text.isNotEmpty || !widget.allowEmpty) {
       _validate(_controller.text);
     }
@@ -346,8 +342,6 @@ class _IdFieldState extends State<IdField> {
   @override
   void didUpdateWidget(IdField oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    // Handle controller changes
     if (widget.controller != oldWidget.controller) {
       _controller.removeListener(_onChanged);
       if (_ownsController && oldWidget.controller == null) {
@@ -359,7 +353,6 @@ class _IdFieldState extends State<IdField> {
       _validate(_controller.text);
     }
 
-    // Re-validate if validation parameters changed
     if (widget.type != oldWidget.type ||
         widget.requiredMessage != oldWidget.requiredMessage ||
         widget.allowEmpty != oldWidget.allowEmpty ||
@@ -373,65 +366,43 @@ class _IdFieldState extends State<IdField> {
   @override
   void dispose() {
     _controller.removeListener(_onChanged);
-    if (_ownsController) {
-      _controller.dispose();
-    }
+    if (_ownsController) _controller.dispose();
     super.dispose();
   }
 
   void _onChanged() {
     if (_isApplyingFormat) return;
 
-    var text = _controller.text;
+    final text = _controller.text;
     if (widget.autoFormat) {
       final formatted = IdFormatter.format(widget.type, text);
       if (formatted != text) {
         final selection = _controller.selection;
-        final baseOffset = selection.baseOffset;
-        final isAtEnd = baseOffset >= text.length;
-        final newOffset = isAtEnd
-            ? formatted.length
-            : _preserveOffset(text, formatted, baseOffset);
+        final newOffset = BaseIdInputFormatter.preserveCursorOffset(
+          oldText: text,
+          newText: formatted,
+          oldOffset: selection.baseOffset,
+        );
 
         _isApplyingFormat = true;
         _controller.value = TextEditingValue(
           text: formatted,
-          selection: TextSelection.collapsed(
-            offset: newOffset.clamp(0, formatted.length),
-          ),
+          selection: TextSelection.collapsed(offset: newOffset),
         );
         _isApplyingFormat = false;
       }
-      _validate(_controller.text);
-    } else {
-      _validate(text);
     }
-  }
-
-  int _preserveOffset(String oldText, String newText, int oldOffset) {
-    final oldUpTo = oldText.substring(0, oldOffset.clamp(0, oldText.length));
-    final alnumCount = oldUpTo.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length;
-
-    var seen = 0;
-    for (var i = 0; i < newText.length; i++) {
-      if (RegExp(r'[A-Za-z0-9]').hasMatch(newText[i])) seen++;
-      if (seen >= alnumCount) return i + 1;
-    }
-    return newText.length;
+    _validate(_controller.text);
   }
 
   void _validate(String value) {
     var text = value;
-    if (widget.autoTrim) {
-      text = text.trim();
-    }
+    if (widget.autoTrim) text = text.trim();
 
     IdDocumentResult? newResult;
 
     if (text.isEmpty) {
-      if (widget.allowEmpty) {
-        newResult = null;
-      } else {
+      if (!widget.allowEmpty) {
         newResult = IdDocumentResult(
           type: widget.type,
           rawValue: value,
@@ -441,17 +412,12 @@ class _IdFieldState extends State<IdField> {
         );
       }
     } else {
-      // If autoFormat enabled, validate formatted value so UI and validation match
-      final toValidate = widget.autoFormat
-          ? IdFormatter.format(widget.type, text)
-          : text;
       newResult = IdValidator.instance.validate(
         type: widget.type,
-        value: toValidate,
+        value: widget.autoFormat ? IdFormatter.format(widget.type, text) : text,
       );
     }
 
-    // Only rebuild if result actually changed
     if (_resultChanged(newResult)) {
       setState(() {
         _lastResult = newResult;
@@ -462,8 +428,6 @@ class _IdFieldState extends State<IdField> {
   bool _resultChanged(IdDocumentResult? newResult) {
     if (_lastResult == null && newResult == null) return false;
     if (_lastResult == null || newResult == null) return true;
-
-    // Compare relevant fields
     return _lastResult!.isValid != newResult.isValid ||
         _lastResult!.errorCode != newResult.errorCode ||
         _lastResult!.errorMessage != newResult.errorMessage;
