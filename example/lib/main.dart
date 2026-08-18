@@ -19,7 +19,6 @@ class IdDocKitExampleApp extends StatelessWidget {
           seedColor: const Color(0xFF0F172A),
           brightness: Brightness.light,
         ),
-
       ),
       home: const ExampleHome(),
     );
