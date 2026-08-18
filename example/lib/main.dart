@@ -19,6 +19,13 @@ class IdDocKitExampleApp extends StatelessWidget {
           seedColor: const Color(0xFF0F172A),
           brightness: Brightness.light,
         ),
+        cardTheme: CardThemeData(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Colors.grey.shade200),
+          ),
+        ),
       ),
       home: const ExampleHome(),
     );
@@ -132,7 +139,7 @@ class _ExampleHomeState extends State<ExampleHome> {
 
   Widget _buildHeader(ThemeData theme, ColorScheme colorScheme) {
     return Card(
-      color: colorScheme.primaryContainer.withOpacity(0.3),
+      color: colorScheme.primaryContainer.withValues(alpha: 0.3),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
@@ -264,7 +271,7 @@ class _ExampleHomeState extends State<ExampleHome> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: Colors.grey.withOpacity(0.1),
+                            color: Colors.grey.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text('${e.key}: ${e.value}',
@@ -287,7 +294,7 @@ class _ExampleHomeState extends State<ExampleHome> {
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceVariant.withOpacity(0.3),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
                 color: result != null && !isValid
@@ -321,7 +328,7 @@ class _ExampleHomeState extends State<ExampleHome> {
     final totalCount = _results.length;
 
     return Card(
-      color: colorScheme.primaryContainer.withOpacity(0.2),
+      color: colorScheme.primaryContainer.withValues(alpha: 0.2),
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
