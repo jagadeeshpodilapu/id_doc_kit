@@ -63,7 +63,7 @@ class IdTextField extends StatefulWidget {
   final int? maxLines;
   final bool obscureText;
   final bool autoFormat;
-  
+
   // Validation behavior
   final AutovalidateMode autovalidateMode;
   final String? requiredMessage;
@@ -258,22 +258,22 @@ class _IdTextFieldState extends State<IdTextField> {
   };
 
   TextInputType get _keyboardTypeForDocument => switch (widget.type) {
-    IdDocumentType.aadhaar || 
-    IdDocumentType.phone || 
+    IdDocumentType.aadhaar ||
+    IdDocumentType.phone ||
     IdDocumentType.pinCode => TextInputType.number,
     IdDocumentType.email => TextInputType.emailAddress,
     _ => TextInputType.text,
   };
 
-  TextCapitalization get _textCapitalizationForDocument => switch (widget.type) {
-    IdDocumentType.pan ||
-    IdDocumentType.gstin ||
-    IdDocumentType.drivingLicense ||
-    IdDocumentType.voterId ||
-    IdDocumentType.passport =>
-      TextCapitalization.characters,
-    _ => TextCapitalization.none,
-  };
+  TextCapitalization get _textCapitalizationForDocument =>
+      switch (widget.type) {
+        IdDocumentType.pan ||
+        IdDocumentType.gstin ||
+        IdDocumentType.drivingLicense ||
+        IdDocumentType.voterId ||
+        IdDocumentType.passport => TextCapitalization.characters,
+        _ => TextCapitalization.none,
+      };
 }
 
 /// Builder-based field for maximum flexibility.

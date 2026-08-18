@@ -63,7 +63,10 @@ class _ExampleHomeState extends State<ExampleHome> {
       if (value.trim().isEmpty) {
         _results[type] = null;
       } else {
-        _results[type] = IdValidator.instance.validate(type: type, value: value);
+        _results[type] = IdValidator.instance.validate(
+          type: type,
+          value: value,
+        );
       }
     });
   }
@@ -75,8 +78,10 @@ class _ExampleHomeState extends State<ExampleHome> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('KYC Validator Kit',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'KYC Validator Kit',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         centerTitle: true,
       ),
       body: Form(
@@ -150,12 +155,16 @@ class _ExampleHomeState extends State<ExampleHome> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('KYC Onboarding',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold)),
                   Text(
-                      'Fields are automatically formatted and verified against Indian government standards.',
-                      style: theme.textTheme.bodySmall),
+                    'KYC Onboarding',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    'Fields are automatically formatted and verified against Indian government standards.',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
@@ -168,8 +177,10 @@ class _ExampleHomeState extends State<ExampleHome> {
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 12),
-      child: Text(title,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+      child: Text(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      ),
     );
   }
 
@@ -199,21 +210,24 @@ class _ExampleHomeState extends State<ExampleHome> {
                   Chip(
                     label: Text(_autoDetectResult!.type.name.toUpperCase()),
                     labelStyle: const TextStyle(
-                        fontSize: 10, fontWeight: FontWeight.bold),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
                     visualDensity: VisualDensity.compact,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     _autoDetectResult!.isValid ? '✅ Valid' : '❌ Invalid Format',
                     style: TextStyle(
-                        fontSize: 12,
-                        color: _autoDetectResult!.isValid
-                            ? Colors.green
-                            : Colors.red),
+                      fontSize: 12,
+                      color: _autoDetectResult!.isValid
+                          ? Colors.green
+                          : Colors.red,
+                    ),
                   ),
                 ],
               ),
-            ]
+            ],
           ],
         ),
       ),
@@ -242,8 +256,10 @@ class _ExampleHomeState extends State<ExampleHome> {
               prefixIcon: Icon(icon),
               border: const OutlineInputBorder(),
               suffixIcon: result != null
-                  ? Icon(isValid ? Icons.check_circle : Icons.error,
-                      color: isValid ? Colors.green : Colors.red)
+                  ? Icon(
+                      isValid ? Icons.check_circle : Icons.error,
+                      color: isValid ? Colors.green : Colors.red,
+                    )
                   : null,
             ),
             onChanged: (v) => _updateResult(type, v),
@@ -256,9 +272,10 @@ class _ExampleHomeState extends State<ExampleHome> {
                     ? result.friendlyMessage
                     : (result.errorMessage ?? 'Invalid'),
                 style: TextStyle(
-                    fontSize: 11,
-                    color: isValid ? Colors.green : Colors.red,
-                    fontWeight: FontWeight.w500),
+                  fontSize: 11,
+                  color: isValid ? Colors.green : Colors.red,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           if (isValid && result?.metadata != null)
@@ -267,17 +284,25 @@ class _ExampleHomeState extends State<ExampleHome> {
               child: Wrap(
                 spacing: 4,
                 children: result!.metadata!.entries
-                    .map((e) => Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(4),
+                    .map(
+                      (e) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${e.key}: ${e.value}',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: Colors.grey,
                           ),
-                          child: Text('${e.key}: ${e.value}',
-                              style: const TextStyle(
-                                  fontSize: 10, color: Colors.grey)),
-                        ))
+                        ),
+                      ),
+                    )
                     .toList(),
               ),
             ),
@@ -294,12 +319,15 @@ class _ExampleHomeState extends State<ExampleHome> {
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.3,
+            ),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-                color: result != null && !isValid
-                    ? Colors.red
-                    : Colors.transparent),
+              color: result != null && !isValid
+                  ? Colors.red
+                  : Colors.transparent,
+            ),
           ),
           child: Row(
             children: [
@@ -336,8 +364,10 @@ class _ExampleHomeState extends State<ExampleHome> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Completion Status',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text(
+                  'Completion Status',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 Text('$validCount / $totalCount Validated'),
               ],
             ),
@@ -360,9 +390,10 @@ class _ExampleHomeState extends State<ExampleHome> {
                   }
                 },
                 icon: const Icon(Icons.verified),
-                label: const Text('Confirm & Proceed',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                label: const Text(
+                  'Confirm & Proceed',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
               ),
             ),
           ],
