@@ -47,8 +47,9 @@ abstract class BaseIdInputFormatter extends TextInputFormatter {
 
     // Count alphanumeric characters before the cursor
     final oldPrefix = oldText.substring(0, oldOffset.clamp(0, oldText.length));
-    final alphanumericCount =
-        oldPrefix.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length;
+    final alphanumericCount = oldPrefix
+        .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+        .length;
 
     int count = 0;
     int i = 0;
