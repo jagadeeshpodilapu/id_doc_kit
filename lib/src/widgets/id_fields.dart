@@ -1,5 +1,8 @@
+// Keep legacy Material types for existing applications on older Flutter SDKs.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 
 import '../models/id_document_type.dart';
 import '../models/id_document_result.dart';
@@ -10,7 +13,11 @@ import '../validators/id_validator.dart';
 /// Builds a custom error string based on the validation result.
 typedef IdErrorBuilder = String? Function(IdDocumentResult result);
 
-/// Core validator helper – use this with your own TextFormField.
+/// Creates a form validator with trimming, formatting, and required checks.
+///
+/// [allowEmpty] accepts blank text. [errorBuilder] overrides the default failure
+/// message; returning null suppresses the error. For unmodified structural
+/// validation use [IdValidator.validate] directly.
 FormFieldValidator<String> idFormFieldValidator(
   IdDocumentType type, {
   String? requiredMessage,
@@ -49,33 +56,74 @@ FormFieldValidator<String> idFormFieldValidator(
 
 /// Configurable ID text field based on TextFormField.
 class IdTextField extends StatefulWidget {
+  /// Identifier type to validate.
   final IdDocumentType type;
+
+  /// Optional caller-owned controller. The caller remains responsible for disposal.
   final TextEditingController? controller;
 
   // Visuals & input behavior
+  /// Optional legacy Material decoration.
   final InputDecoration? decoration;
+
+  /// Optional text style.
   final TextStyle? style;
+
+  /// Keyboard override; defaults to a type-appropriate keyboard.
   final TextInputType? keyboardType;
+
+  /// Keyboard action override.
   final TextInputAction? textInputAction;
+
+  /// Additional formatters applied after the built-in formatter.
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Whether the input accepts interaction.
   final bool enabled;
+
+  /// Optional display-length limit, including inserted separators.
   final int? maxLength;
+
+  /// Maximum displayed lines; defaults to one.
   final int? maxLines;
+
+  /// Whether the input hides its characters.
   final bool obscureText;
+
+  /// Whether to normalize input for display and validation; defaults to true.
   final bool autoFormat;
 
   // Validation behavior
+  /// When the form displays validation errors.
   final AutovalidateMode autovalidateMode;
+
+  /// Error for missing required input; defaults to Required.
   final String? requiredMessage;
+
+  /// Whether empty input is allowed; defaults to false.
   final bool allowEmpty;
+
+  /// Whether to trim before the helper validates; core validators also normalize.
   final bool autoTrim;
+
+  /// Optional custom form error; returning null accepts an invalid result.
+  /// IdField exposes raw results and does not apply this display callback.
+  /// Optional custom form error; returning null accepts an invalid result.
+  /// IdField exposes raw results and does not apply this display callback.
   final IdErrorBuilder? errorBuilder;
 
   // Callbacks
+  /// Called from controller changes with the current formatted text.
   final ValueChanged<String>? onChanged;
+
+  /// Called when controller edits change the last reported validity.
+  /// Initial text does not trigger this callback.
   final ValueChanged<bool>? onValidationChanged;
+
+  /// Callback used when the surrounding Form is saved.
   final FormFieldSetter<String>? onSaved;
 
+  /// Creates a legacy Material form field with local validation.
   const IdTextField({
     super.key,
     required this.type,
@@ -139,7 +187,7 @@ class _IdTextFieldState extends State<IdTextField> {
     // Update controller if it changed
     if (widget.controller != oldWidget.controller) {
       _controller.removeListener(_onControllerChanged);
-      if (_ownsController) {
+      if (oldWidget.controller == null) {
         _controller.dispose();
       }
       _controller = widget.controller ?? TextEditingController();
@@ -177,7 +225,7 @@ class _IdTextFieldState extends State<IdTextField> {
   }
 
   void _onControllerChanged() {
-    if (_isApplyingFormat) return;
+    if (_isApplyingFormat || !_controller.value.composing.isCollapsed) return;
 
     final raw = _controller.text;
     if (widget.autoFormat) {
@@ -284,18 +332,43 @@ typedef IdFieldBuilder =
       IdDocumentResult? result,
     );
 
+/// UI-neutral builder for current validation results.
+///
+/// A blank optional field has a null result. A supplied [controller] takes
+/// precedence over [initialValue]. Use the controller in your own TextField;
+/// formatting is performed by the controller listener.
 class IdField extends StatefulWidget {
+  /// Identifier type to validate.
   final IdDocumentType type;
+
+  /// Builds UI from the controller and latest structural validation result.
   final IdFieldBuilder builder;
+
+  /// Optional caller-owned controller. The caller remains responsible for disposal.
   final TextEditingController? controller;
 
+  /// Error for missing required input; defaults to Required.
   final String? requiredMessage;
+
+  /// Whether empty input is allowed; defaults to false.
   final bool allowEmpty;
+
+  /// Whether to trim before the helper validates; core validators also normalize.
   final bool autoTrim;
+
+  /// Optional custom form error; returning null accepts an invalid result.
+  /// IdField exposes raw results and does not apply this display callback.
+  /// Optional custom form error; returning null accepts an invalid result.
+  /// IdField exposes raw results and does not apply this display callback.
   final IdErrorBuilder? errorBuilder;
+
+  /// Initial text used only when no controller is supplied.
   final String? initialValue;
+
+  /// Whether to normalize input for display and validation; defaults to true.
   final bool autoFormat;
 
+  /// Creates a controller-backed custom field.
   const IdField({
     super.key,
     required this.type,
@@ -344,7 +417,7 @@ class _IdFieldState extends State<IdField> {
     super.didUpdateWidget(oldWidget);
     if (widget.controller != oldWidget.controller) {
       _controller.removeListener(_onChanged);
-      if (_ownsController && oldWidget.controller == null) {
+      if (oldWidget.controller == null) {
         _controller.dispose();
       }
       _controller =
@@ -371,7 +444,7 @@ class _IdFieldState extends State<IdField> {
   }
 
   void _onChanged() {
-    if (_isApplyingFormat) return;
+    if (_isApplyingFormat || !_controller.value.composing.isCollapsed) return;
 
     final text = _controller.text;
     if (widget.autoFormat) {
@@ -428,7 +501,12 @@ class _IdFieldState extends State<IdField> {
   bool _resultChanged(IdDocumentResult? newResult) {
     if (_lastResult == null && newResult == null) return false;
     if (_lastResult == null || newResult == null) return true;
-    return _lastResult!.isValid != newResult.isValid ||
+    return _lastResult!.type != newResult.type ||
+        _lastResult!.rawValue != newResult.rawValue ||
+        _lastResult!.normalizedValue != newResult.normalizedValue ||
+        _lastResult!.confidence != newResult.confidence ||
+        !mapEquals(_lastResult!.metadata, newResult.metadata) ||
+        _lastResult!.isValid != newResult.isValid ||
         _lastResult!.errorCode != newResult.errorCode ||
         _lastResult!.errorMessage != newResult.errorMessage;
   }

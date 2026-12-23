@@ -4,8 +4,10 @@ import 'id_doc_kit_formatter.dart';
 
 /// Base class for ID formatters that handles cursor position preservation.
 abstract class BaseIdInputFormatter extends TextInputFormatter {
+  /// Identifier format applied to edits.
   final IdDocumentType type;
 
+  /// Creates a formatter for [type]. Active IME composition is left untouched.
   BaseIdInputFormatter(this.type);
 
   @override
@@ -13,7 +15,7 @@ abstract class BaseIdInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    if (newValue.text.isEmpty) {
+    if (!newValue.composing.isCollapsed || newValue.text.isEmpty) {
       return newValue;
     }
 
@@ -31,7 +33,16 @@ abstract class BaseIdInputFormatter extends TextInputFormatter {
 
     return TextEditingValue(
       text: formatted,
-      selection: TextSelection.collapsed(offset: newOffset),
+      selection: TextSelection(
+        baseOffset: newOffset,
+        extentOffset: preserveCursorOffset(
+          oldText: newValue.text,
+          newText: formatted,
+          oldOffset: newValue.selection.extentOffset,
+        ),
+        affinity: newValue.selection.affinity,
+        isDirectional: newValue.selection.isDirectional,
+      ),
     );
   }
 
@@ -62,39 +73,57 @@ abstract class BaseIdInputFormatter extends TextInputFormatter {
   }
 }
 
+/// Applies Aadhaar display normalization while preserving selection.
 class AadhaarInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Aadhaar input formatter.
   AadhaarInputFormatter() : super(IdDocumentType.aadhaar);
 }
 
+/// Applies Pan display normalization while preserving selection.
 class PanInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Pan input formatter.
   PanInputFormatter() : super(IdDocumentType.pan);
 }
 
+/// Applies Gstin display normalization while preserving selection.
 class GstinInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Gstin input formatter.
   GstinInputFormatter() : super(IdDocumentType.gstin);
 }
 
+/// Applies Dl display normalization while preserving selection.
 class DlInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Dl input formatter.
   DlInputFormatter() : super(IdDocumentType.drivingLicense);
 }
 
+/// Applies VoterId display normalization while preserving selection.
 class VoterIdInputFormatter extends BaseIdInputFormatter {
+  /// Creates a VoterId input formatter.
   VoterIdInputFormatter() : super(IdDocumentType.voterId);
 }
 
+/// Applies Passport display normalization while preserving selection.
 class PassportInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Passport input formatter.
   PassportInputFormatter() : super(IdDocumentType.passport);
 }
 
+/// Applies Pincode display normalization while preserving selection.
 class PincodeInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Pincode input formatter.
   PincodeInputFormatter() : super(IdDocumentType.pinCode);
 }
 
+/// Applies Phone display normalization while preserving selection.
 class PhoneInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Phone input formatter.
   PhoneInputFormatter() : super(IdDocumentType.phone);
 }
 
+/// Applies Email display normalization while preserving selection.
 class EmailInputFormatter extends BaseIdInputFormatter {
+  /// Creates a Email input formatter.
   EmailInputFormatter() : super(IdDocumentType.email);
 }
 
@@ -102,6 +131,7 @@ class EmailInputFormatter extends BaseIdInputFormatter {
 class IdInputFormatters {
   static final Map<IdDocumentType, TextInputFormatter> _cache = {};
 
+  /// Returns a shared stateless formatter for [type].
   static TextInputFormatter getFormatter(IdDocumentType type) {
     return _cache.putIfAbsent(type, () {
       return switch (type) {

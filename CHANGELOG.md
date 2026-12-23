@@ -1,3 +1,35 @@
+## 1.1.0
+
+### Security & Privacy
+- Redacted sensitive identifiers, metadata, and error details from validation result `toString()` output to prevent accidental exposure in logs.
+- Preserved explicit access to validation result fields.
+
+### Bug Fixes
+- Fixed PIN input formatting exceptions and unexpected numeric input truncation.
+- Improved GSTIN auto-detection accuracy.
+- Fixed text controller ownership and lifecycle management.
+- Fixed stale validation results in custom input fields.
+- Improved text composition, selection, and range-edit handling.
+
+### Improvements
+- Improved validation messages to accurately communicate structural validity.
+- Enhanced fallback validation hints and user feedback.
+- Improved public API documentation.
+- Corrected VID support documentation.
+- Fixed the web demo deployment base path.
+
+### Compatibility
+- Maintained the Dart 3.9.2 minimum SDK requirement.
+- Preserved compatibility with legacy Material APIs.
+- Preserved existing validator error codes and permissive Driving Licence (DL) fallback behavior.
+- Added compatibility CI for Flutter 3.35.4, 3.38.0, and 3.50.1.
+
+### Testing & Reliability
+- Added privacy and validation regression tests.
+- Improved test coverage for input formatting and controller lifecycle management.
+- Updated test expectations and synthetic fixtures to match existing validation contracts.
+- Added behavioral smoke testing for the example application.
+- Added automated compatibility checks, including tests and Flutter web builds.
 ## 1.0.0
 
 ### ✨ New Features

@@ -40,7 +40,7 @@ jobs:
 
       - name: Build Flutter Web (example)
         working-directory: example
-        run: flutter build web --release
+        run: flutter build web --release --base-href /id_doc_kit/
 
       - name: Upload web build as artifact
         uses: actions/upload-pages-artifact@v3
