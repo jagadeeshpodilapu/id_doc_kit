@@ -12,7 +12,7 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, 'INVALID_CHECKSUM');
+      expect(result.errorCode, 'AADHAAR_CHECKSUM_INVALID');
     });
 
     test('Aadhaar with non-digits fails', () {
@@ -22,7 +22,7 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, anyOf('INVALID_FORMAT', 'INVALID_LENGTH'));
+      expect(result.errorCode, 'AADHAAR_INVALID_FORMAT');
     });
 
     test('Aadhaar with wrong length fails', () {
@@ -32,17 +32,17 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, anyOf('INVALID_LENGTH', 'INVALID_FORMAT'));
+      expect(result.errorCode, 'AADHAAR_INVALID_FORMAT');
     });
 
-    test('Aadhaar with all same digits fails pattern', () {
+    test('Aadhaar with all same digits is rejected', () {
       final result = IdValidator.instance.validate(
         type: IdDocumentType.aadhaar,
         value: '111111111111',
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, 'INVALID_PATTERN');
+      expect(result.errorCode, 'AADHAAR_CHECKSUM_INVALID');
     });
   });
 }

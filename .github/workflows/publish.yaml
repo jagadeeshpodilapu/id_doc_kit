@@ -1,6 +1,7 @@
 name: CI & Publish
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -12,14 +13,34 @@ jobs:
     name: Run CI checks
     runs-on: ubuntu-latest
 
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ['3.35.4', '3.38.0', '3.50.1']
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ matrix.flutter }}
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter pub get
+        working-directory: example
+      - run: flutter analyze --fatal-infos
       - run: dart format --output=none --set-exit-if-changed .
+      - name: Run package tests (release gate)
+        run: flutter test --coverage
+      - run: flutter test
+        working-directory: example
+      - run: flutter build web --release --base-href /id_doc_kit/
+        working-directory: example
+      - run: dart doc --output /tmp/id-doc-kit-api
+        if: matrix.flutter == '3.50.1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-flutter-${{ matrix.flutter }}
+          path: coverage/lcov.info
 
   publish:
     name: Publish to pub.dev

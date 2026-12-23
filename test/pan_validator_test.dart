@@ -21,7 +21,7 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, 'INVALID_FORMAT');
+      expect(result.errorCode, 'PAN_INVALID');
     });
 
     test('PAN with lowercase should normalize or fail consistently', () {
