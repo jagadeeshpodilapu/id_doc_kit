@@ -4,14 +4,15 @@ import 'package:id_doc_kit/id_doc_kit.dart';
 void main() {
   group('GSTIN validation', () {
     test('valid GSTIN passes basic structure', () {
-      // 29 = Karnataka
+      // Synthetic structural fixture; not a government-issued identity.
+      // Body 29ABCDE1234F1Z has base-36 weighted sum 184; check digit W.
       final result = IdValidator.instance.validate(
         type: IdDocumentType.gstin,
-        value: '29ABCDE1234F1Z5',
+        value: '29ABCDE1234F1ZW',
       );
 
       expect(result.isValid, true);
-      expect(result.normalizedValue, '29ABCDE1234F1Z5');
+      expect(result.normalizedValue, '29ABCDE1234F1ZW');
       expect(result.errorCode, isNull);
     });
 
@@ -22,7 +23,7 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, 'INVALID_LENGTH');
+      expect(result.errorCode, 'GST_INVALID_LENGTH');
     });
 
     test('GSTIN with invalid state code fails', () {
@@ -32,7 +33,7 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, 'INVALID_FORMAT');
+      expect(result.errorCode, 'GST_INVALID_FORMAT');
     });
 
     test('GSTIN with invalid PAN segment fails', () {
@@ -42,7 +43,7 @@ void main() {
       );
 
       expect(result.isValid, false);
-      expect(result.errorCode, 'INVALID_FORMAT');
+      expect(result.errorCode, 'GST_INVALID_FORMAT');
     });
   });
 }

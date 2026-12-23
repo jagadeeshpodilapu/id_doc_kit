@@ -13,7 +13,9 @@ void main() {
   test('fallback accepted (unknown state)', () {
     final r = validator.validate('ZZ0119990001234');
     expect(r.isValid, isTrue);
-    expect(r.errorCode, 'DL_VALID_FALLBACK');
+    expect(r.errorCode, isNull);
+    expect(r.metadata?['isFallback'], isTrue);
+    expect(r.confidence, 0.6);
   });
 
   test('completely invalid', () {
@@ -28,6 +30,6 @@ void main() {
       allowLegacyCodes: false,
     );
     expect(r.isValid, isFalse);
-    expect(r.errorCode, 'DL_STRICT_LEGACY');
+    expect(r.errorCode, 'DL_UNKNOWN_STATE');
   });
 }

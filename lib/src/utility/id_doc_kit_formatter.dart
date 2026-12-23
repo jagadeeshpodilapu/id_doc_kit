@@ -4,7 +4,13 @@
 
 import 'package:id_doc_kit/id_doc_kit.dart';
 
+/// Display normalization helpers. Formatting alone never validates input.
 class IdFormatter {
+  /// Formats [value] for [type] without truncating overlong numeric input.
+  ///
+  /// Aadhaar groups digits by four; PIN strips non-digits. Phone removes common
+  /// prefixes/separators, email lowercases, and other types uppercase/clean spaces.
+  /// Validation should still run after formatting; cleanup can remove characters.
   /// Universal formatter entry point.
   /// Developers can call:
   ///   IdFormatter.format(IdDocumentType.pan, "ab cd e1234f");
@@ -55,7 +61,7 @@ class IdFormatter {
     if (digits.isEmpty) return '';
 
     final buffer = StringBuffer();
-    for (int i = 0; i < digits.length && i < 12; i++) {
+    for (int i = 0; i < digits.length; i++) {
       if (i != 0 && i % 4 == 0) buffer.write(' ');
       buffer.write(digits[i]);
     }
@@ -115,9 +121,7 @@ class IdFormatter {
   // PIN (digits only)
   // ---------------------------------------------------------------------------
   static String _formatPin(String v) {
-    return v
-        .replaceAll(RegExp(r'[^0-9]'), '')
-        .substring(0, v.length.clamp(0, 6));
+    return v.replaceAll(RegExp(r'[^0-9]'), '');
   }
 
   // ---------------------------------------------------------------------------

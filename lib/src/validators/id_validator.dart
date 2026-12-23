@@ -10,9 +10,11 @@ import 'pincode_validator.dart';
 import 'voter_id_validator.dart';
 import 'passport_validator.dart';
 
+/// Validates document structure locally without contacting identity services.
 class IdValidator {
   IdValidator._internal();
 
+  /// Shared stateless validator facade.
   static final IdValidator instance = IdValidator._internal();
 
   final _aadhaar = AadhaarValidator();
@@ -25,6 +27,10 @@ class IdValidator {
   final _phone = PhoneValidator();
   final _email = EmailValidator();
 
+  /// Validates [value] as [type], preserving the original input in the result.
+  ///
+  /// Normalization and error codes depend on the document type. A successful
+  /// result confirms local structure only, never ownership or issuance.
   IdDocumentResult validate({
     required IdDocumentType type,
     required String value,
@@ -51,7 +57,10 @@ class IdValidator {
     }
   }
 
-  /// Optional: try to auto-detect type (very naive).
+  /// Tries Aadhaar, PAN, GSTIN, then driving-license validation in that order.
+  ///
+  /// Other types are not inferred. Unknown input returns `UNKNOWN_TYPE` with
+  /// a driving-license type for compatibility. Prefer [validate] when known.
   IdDocumentResult validateAuto(String value) {
     final cleaned = value.replaceAll(RegExp(r'\s+'), '').toUpperCase();
 
@@ -60,7 +69,7 @@ class IdValidator {
     } else if (RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(cleaned)) {
       return validate(type: IdDocumentType.pan, value: value);
     } else if (RegExp(
-      r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]$',
+      r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$',
     ).hasMatch(cleaned)) {
       return validate(type: IdDocumentType.gstin, value: value);
     } else {

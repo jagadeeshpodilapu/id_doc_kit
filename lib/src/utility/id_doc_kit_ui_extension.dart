@@ -1,5 +1,6 @@
 import 'package:id_doc_kit/id_doc_kit.dart';
 
+/// English display messages for local structure checks, not identity verification.
 extension IdDocumentUIExtension on IdDocumentResult {
   /// Unified UI-friendly message for ANY IdDocumentResult.
   String get friendlyMessage {
@@ -29,7 +30,7 @@ extension IdDocumentUIExtension on IdDocumentResult {
   // AADHAAR MESSAGES
   // ---------------------------------------------------------------------------
   String _aadhaarMessage() {
-    if (isValid) return 'Aadhaar number verified successfully';
+    if (isValid) return 'Aadhaar format is valid';
 
     switch (errorCode) {
       case 'AADHAAR_EMPTY':
@@ -49,7 +50,7 @@ extension IdDocumentUIExtension on IdDocumentResult {
   // PAN MESSAGES
   // ---------------------------------------------------------------------------
   String _panMessage() {
-    if (isValid) return 'PAN verified';
+    if (isValid) return 'PAN format is valid';
 
     switch (errorCode) {
       case 'PAN_EMPTY':
@@ -65,7 +66,7 @@ extension IdDocumentUIExtension on IdDocumentResult {
   // GSTIN MESSAGES
   // ---------------------------------------------------------------------------
   String _gstMessage() {
-    if (isValid) return 'GSTIN verified';
+    if (isValid) return 'GSTIN format is valid';
 
     switch (errorCode) {
       case 'GST_EMPTY':
@@ -84,10 +85,10 @@ extension IdDocumentUIExtension on IdDocumentResult {
   // ---------------------------------------------------------------------------
   String _dlMessage() {
     if (isValid) {
-      if (errorCode == 'DL_VALID_FALLBACK') {
+      if (metadata?['isFallback'] == true || errorCode == 'DL_VALID_FALLBACK') {
         return 'Looks valid, but could not be fully verified. Please confirm.';
       }
-      return 'Driving license verified';
+      return 'Driving license format is valid';
     }
 
     switch (errorCode) {
@@ -114,7 +115,7 @@ extension IdDocumentUIExtension on IdDocumentResult {
   // VOTER ID MESSAGES
   // ---------------------------------------------------------------------------
   String _voterMessage() {
-    if (isValid) return 'Voter ID verified';
+    if (isValid) return 'Voter ID format is valid';
 
     switch (errorCode) {
       case 'VOTER_EMPTY':
@@ -130,7 +131,7 @@ extension IdDocumentUIExtension on IdDocumentResult {
   // PASSPORT MESSAGES
   // ---------------------------------------------------------------------------
   String _passportMessage() {
-    if (isValid) return 'Passport verified';
+    if (isValid) return 'Passport format is valid';
 
     switch (errorCode) {
       case 'PASSPORT_EMPTY':
@@ -168,7 +169,7 @@ extension IdDocumentUIExtension on IdDocumentResult {
       if (errorCode == 'PHONE_VALID_FALLBACK') {
         return 'Phone accepted, but format was unclear. Please confirm.';
       }
-      return 'Phone number verified';
+      return 'Phone number format is valid';
     }
 
     switch (errorCode) {

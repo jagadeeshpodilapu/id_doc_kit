@@ -17,7 +17,7 @@ topics:
 
 environment:
   sdk: ^3.9.2
-  flutter: ">=1.17.0"
+  flutter: ">=3.35.4"
 
 dependencies:
   flutter:
