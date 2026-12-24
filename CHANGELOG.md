@@ -1,3 +1,8 @@
+## 1.2.0
+
+- Updated the example application.
+- Includes the validation, privacy, input handling, and documentation improvements listed under 1.1.0.
+
 ## 1.1.0
 
 ### Security & Privacy
